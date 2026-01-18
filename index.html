@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css?family=Merriweather|Open+Sans"
+    />
+    <title>Alphabetical Image Gallery</title>
+    <style>
+      /* --- PRELOADER STYLES --- */
+      #loadingOverlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: white;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        transition: opacity 0.5s ease;
+      }
+
+      .spinner {
+        width: 50px;
+        height: 50px;
+        border: 5px solid #f3f3f3;
+        border-top: 5px solid green;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 20px;
+      }
+
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+
+      /* --- UI STYLES --- */
+      .container {
+        text-align: center;
+        margin-top: 50px;
+        font-family: Merriweather, sans-serif;
+      }
+      #displayImage {
+        width: auto;
+        height: 500px;
+        object-fit: cover;
+        border-radius: 8px;
+        display: block;
+        margin: 0 auto 10px;
+        transition: opacity 0.2s ease-in-out, transform 0.2s;
+        cursor: pointer; /* Shows user the image is clickable */
+      }
+      
+      #displayImage:hover {
+        transform: scale(1.01); /* Subtle lift on hover */
+      }
+
+      p {
+        font-size: 1.2em;
+        color: #333;
+      }
+
+      .download-hint {
+        font-size: 0.8em;
+        color: #666;
+        margin-bottom: 15px;
+      }
+      
+      .button-group {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 20px;
+      }
+
+      button {
+        font-family: "Merriweather", sans-serif;
+        background: green;
+        color: white;
+        border: none;
+        padding: 18px;
+        font-size: 1.2em;
+        border-radius: 8px;
+        width: 10em;
+        cursor: pointer;
+        font-weight: bold;
+      }
+
+      button:hover { background: darkgreen; }
+
+      #imageCache { display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="loadingOverlay">
+      <div class="spinner"></div>
+      <p id="loadingStatus">Preparing Gallery... (0%)</p>
+    </div>
+
+    <div id="imageCache"></div>
+
+    <div class="container">
+      <div id="content">
+        <img
+          id="displayImage"
+          src="https://www.dropbox.com/scl/fi/uo0mr6ftusliq2epsujpe/PBMUTUCJR-GPT-AVATAR-4.png?rlkey=le0xwcs2k9t2bi4bv84lx5i44&dl=1"
+          alt="Main Image"
+          onclick="downloadImage()"
+        />
+        <p id="displayText">Press Next to begin Alphabetical Order</p>
+        <p class="download-hint">Tip: Click the image to download it!</p>
+      </div>
+
+      <div class="button-group">
+        <button onclick="navigate(-1)">⬅ PREV</button>
+        <button onclick="navigate(1)">NEXT ➡</button>
+      </div>
+
+      <p style="margin-top: 30px; font-size: 0.9em; color: #777;">Jun Mutuc | HTML Learning Experience</p>
+    </div>
+
+    <script>
+      const data = [
+        { img: "https://www.dropbox.com/scl/fi/isnzvlod3nzv9hmsnnl59/JOYZ-GPT-AVATAR-2.png?rlkey=0x953oxcurvp0s9g26y82zluu&dl=1", text: "Joyce" },
+        { img: "https://www.dropbox.com/scl/fi/o11aql508izwermt7olni/NEXUS-GPT-AVATAR-2.png?rlkey=xnp7ot2vbshcnsjlcgpfjah1c&dl=1", text: "Nexus" },
+        { img: "https://www.dropbox.com/scl/fi/bgzzwpeimbw0fglztvjz3/TRAVIS-GPT-AVATAR-4.png?rlkey=ysyvzm0e9e6hwggdlbtkt0epj&dl=1", text: "Travis" },
+        { img: "https://www.dropbox.com/scl/fi/8akf6octyreoo297h7ovd/ALDRIN-GPT-AVATAR-4.png?rlkey=d6mt1cn2vjgcgqzldweq9d7sl&dl=1", text: "Aldrin" },
+        { img: "https://www.dropbox.com/scl/fi/zgft1kbpzh0rpx9ydh8ke/CYRILL-GPT-AVATAR-2.png?rlkey=uj6pntu98583w31clp4epjafx&dl=1", text: "Cyril" },
+        { img: "https://www.dropbox.com/scl/fi/cd4arzwb8p7ftmennf0s6/LOUIE-GPT-AVATAR-4.png?rlkey=ncn6etyp52yevbsbz8ewbxxar&dl=1", text: "Louie" },
+        { img: "https://www.dropbox.com/scl/fi/toz1w2b6vn961ncq20qz9/MBS-GPT-AVATAR-3.png?rlkey=ys5amc31wqrc0hn2bmt395znq&dl=1", text: "Mike" },
+        { img: "https://www.dropbox.com/scl/fi/lq4jjf41jezoqeq5tmzfz/EGO-GPT-AVATAR-2.png?rlkey=wnvyk9d600cx5j0iocp583i9b&dl=1", text: "Eric" },
+        { img: "https://www.dropbox.com/scl/fi/tr8r2dqm5l13lngk6433e/JKOS-GPT-AVATAR-3.png?rlkey=ma2k5w0cnhkylu1gb025syg5o&dl=1", text: "Kevin" },
+        { img: "https://www.dropbox.com/scl/fi/y8x7tbqomfi5eyrokv0wi/JOAN-GPT-AVATAR.png?rlkey=apghx5i1e6v90op3wfb3ihu1x&dl=1", text: "Joan" },
+        { img: "https://www.dropbox.com/scl/fi/7tu57rzhz7jco2fv6rm06/RTO-GPT-AVATAR.png?rlkey=eje41pxqsos7uwwueh9d5fp70&dl=1", text: "Resty" },
+        { img: "https://www.dropbox.com/scl/fi/vkseggetler3tw2ch1j4f/ANTHONY-GPT-AVATAR-3.png?rlkey=az984eul3bvfqc4y9o9ddjk0q&dl=1", text: "Anthony" },
+        { img: "https://www.dropbox.com/scl/fi/kj94djayla5vzghn4sdvu/CHITO-GPT-AVATAR-3.png?rlkey=zr5kjhmxegq5n6hfahniq5df4&dl=1", text: "Chito" },
+        { img: "https://www.dropbox.com/scl/fi/1tjv4pclth9wkjcxzahms/CHERRY-GPT-AVATAR.png?rlkey=pvlstqt4o083w7n1uz8hl3j86&dl=1", text: "Cherry" },
+        { img: "https://www.dropbox.com/scl/fi/8hab6jmyclwv2o9hmjkxh/DARWIN-GPT-AVATAR-2.png?rlkey=lz6pfhrthbl4z6cgfnz3cpqpt&dl=1", text: "Darwin" },
+        { img: "https://www.dropbox.com/scl/fi/bss1hdenx5g72wi1njeqf/EMILY-GPT-AVATAR.png?rlkey=4vhku4yy4bixalsn5os5hm59i&dl=1", text: "Emily" },
+        { img: "https://www.dropbox.com/scl/fi/cjgmudjswwxp25y8fjr1j/JHUN-GPT-AVATAR.png?rlkey=ubo0eowpb7kq3139vylc8jjck&dl=1", text: "Jhun" },
+        { img: "https://www.dropbox.com/scl/fi/5jgus4k4dtt9uoa70fv15/JOHN-GPT-AVATAR-2.png?rlkey=8v8kgozphkq0qy3e4cb01txg5&dl=1", text: "Rudolph" },
+        { img: "https://www.dropbox.com/scl/fi/v6hdhl1ln78wxf01d8ibo/JOYZ-GPT-AVATAR-4.png?rlkey=n204erg2mgnockbpqn4icy3ry&dl=1", text: "Joyce" },
+        { img: "https://www.dropbox.com/scl/fi/lt61uld1337tn72j68ayz/KING-GPT-AVATAR.png?rlkey=q5dv44wghglvg71231c2wf7jm&dl=1", text: "King" },
+        { img: "https://www.dropbox.com/scl/fi/p455dapue4r7duhd11z5b/MICO-GPT-AVATAR-2.png?rlkey=eqm4pk0i26irkh82hvt9ng2so&dl=1", text: "Mico" },
+        { img: "https://www.dropbox.com/scl/fi/kkntz8myozb96fnm1n8ov/MYLENE-GPT-AVATAR-3.png?rlkey=7ojt267eb7pcgi0htiya6vqlu&dl=1", text: "Mhye" },
+        { img: "https://www.dropbox.com/scl/fi/3yyjshbrnuc76q0jppvpm/PATTY-GPT-AVATAR.png?rlkey=35xyohveafb5wq08lez4k6q1b&dl=1", text: "Patty" },
+        { img: "https://www.dropbox.com/scl/fi/13h0n22s0pyb8rewpuqy8/ROD-GPT-AVATAR-3.png?rlkey=1aunfdlvbj1j3dkv16h8ar890&dl=1", text: "Rod" },
+        { img: "https://www.dropbox.com/scl/fi/xuu2swzx2dmmofox3mjuj/OBET-GPT-AVATAR-2.png?rlkey=0ozr1tcqxxcrir2mxrqfpvi2e&dl=1", text: "Obet" },
+        { img: "https://www.dropbox.com/scl/fi/bs8qrkjpcswovgqi1a24u/SIMOUN-AVATAR.png?rlkey=y547lizc42tve3nazsjmlrxeu&dl=1", text: "Simoun" },
+        { img: "https://www.dropbox.com/scl/fi/ukkh4qd9souf27g5oesfa/HANNA-AVATAR.png?rlkey=4hqjmckp8vv8qgmpo7kqz5zkj&dl=1", text: "Hanna" },
+      ];
+
+      data.sort((a, b) => a.text.localeCompare(b.text));
+
+      let currentIndex = -1; 
+      const cacheContainer = document.getElementById("imageCache");
+
+      function preloadAllImages() {
+        let loadedCount = 0;
+        const total = data.length;
+        const overlay = document.getElementById("loadingOverlay");
+        const status = document.getElementById("loadingStatus");
+
+        data.forEach((item) => {
+          const img = new Image();
+          img.src = item.img;
+          cacheContainer.appendChild(img);
+
+          img.onload = img.onerror = () => {
+            loadedCount++;
+            let percentage = Math.floor((loadedCount / total) * 100);
+            status.innerText = `Preparing Gallery... (${percentage}%)`;
+            if (loadedCount === total) {
+              overlay.style.opacity = "0";
+              setTimeout(() => { overlay.style.display = "none"; }, 500);
+            }
+          };
+        });
+      }
+
+      preloadAllImages();
+
+      function navigate(direction) {
+        if (currentIndex === -1) {
+            currentIndex = (direction === 1) ? 0 : data.length - 1;
+        } else {
+            currentIndex += direction;
+            if (currentIndex >= data.length) currentIndex = 0; 
+            if (currentIndex < 0) currentIndex = data.length - 1;
+        }
+        updateUI();
+      }
+
+      function updateUI() {
+        const item = data[currentIndex];
+        const displayImg = document.getElementById("displayImage");
+        const displayTxt = document.getElementById("displayText");
+
+        displayImg.style.opacity = 0.5;
+        setTimeout(() => {
+            displayImg.src = item.img;
+            displayImg.title = `Click to download ${item.text}`;
+            displayTxt.innerText = `${item.text} (${currentIndex + 1} of ${data.length})`;
+            displayImg.style.opacity = 1;
+        }, 100);
+      }
+
+      // NEW DOWNLOAD FUNCTION
+      function downloadImage() {
+        if (currentIndex === -1) return; // Don't download splash screen
+
+        const imageUrl = data[currentIndex].img;
+        const fileName = `${data[currentIndex].text}.png`;
+
+        // Create a temporary link to trigger the download
+        const link = document.createElement('a');
+        link.href = imageUrl;
+        link.download = fileName; // Suggests a filename to the browser
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+    </script>
+  </body>
+</html>
